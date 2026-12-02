@@ -1,0 +1,184 @@
+/* Motion system.
+   One set of curves (Material 3 "emphasized" family, which NEFLO's Compose UI also uses) and four durations.
+   Only transform, opacity and colour animate per frame where possible; height reveals use interpolate-size. */
+:root {
+  interpolate-size: allow-keywords;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --ease-out: cubic-bezier(.05, .7, .1, 1);
+  --ease-in: cubic-bezier(.3, 0, .8, .15);
+  --d1: 90ms;
+  --d2: 180ms;
+  --d3: 300ms;
+  --d4: 460ms;
+}
+
+/* Colour and press feedback on every interactive surface */
+.button, .icon-btn, .edit-caption, .tabs button, .segments label, .mode, .swatch, .studio-preset, .font-result,
+.add-tile, .text-button, .studio-token button, .studio-grip, .local-status,
+select, input[type="number"], input[type="text"], input[type="search"], textarea {
+  transition:
+    background-color var(--d2) var(--ease), color var(--d2) var(--ease), border-color var(--d2) var(--ease),
+    box-shadow var(--d2) var(--ease), opacity var(--d2) var(--ease), scale var(--d3) var(--ease-out);
+}
+.button:not(:disabled):active, .icon-btn:not(:disabled):active, .edit-caption:active, .add-tile:active,
+.studio-preset:active, .font-result:active, .swatch:active .color-chip, .thumb:active,
+.tabs button:not(:disabled):active, .segments label:active, .mode:active, .is-pressed {
+  scale: .96;
+  transition-duration: var(--d2), var(--d2), var(--d2), var(--d2), var(--d2), var(--d1);
+}
+.edit-caption > span:first-child, .add-tile > span { transition: rotate var(--d3) var(--ease-out), scale var(--d3) var(--ease-out); }
+.edit-caption:hover > span:first-child { rotate: -8deg; scale: 1.06; }
+.add-tile:hover > span { rotate: 90deg; }
+.edit-caption span:last-child svg { transition: translate var(--d3) var(--ease-out); }
+.edit-caption:hover span:last-child svg { translate: 3px 0; }
+
+.color-chip { transition: scale var(--d3) var(--ease-out), box-shadow var(--d2) var(--ease); }
+.swatch:hover .color-chip { scale: 1.08; }
+.check input { transition: background-color var(--d2) var(--ease), border-color var(--d2) var(--ease); }
+.check input::after { transition: scale var(--d3) var(--ease-out); }
+.switch input { transition: background-color var(--d3) var(--ease), border-color var(--d3) var(--ease); }
+.switch input::after { transition: translate var(--d3) var(--ease-out), left var(--d3) var(--ease-out), width var(--d3) var(--ease-out), height var(--d3) var(--ease-out), background-color var(--d3) var(--ease); }
+input[type="range"]::-webkit-slider-thumb { transition: scale var(--d2) var(--ease-out), box-shadow var(--d2) var(--ease); }
+input[type="range"]:active::-webkit-slider-thumb { scale: 1.18; }
+progress::-webkit-progress-value { transition: width var(--d3) var(--ease); }
+select { transition-property: background-color, color, box-shadow, opacity; }
+
+/* Sliding selection indicators (positioned by motion.js) */
+.seg-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0;
+  will-change: translate, width, height;
+}
+.seg-indicator.is-placed {
+  transition: translate var(--d4) var(--ease-out), width var(--d4) var(--ease-out), height var(--d4) var(--ease-out),
+    opacity var(--d2) var(--ease), background-color var(--d2) var(--ease);
+}
+.seg-indicator.soft { border-radius: 16px; background: var(--accent-soft); }
+.studio-presets .seg-indicator { box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+.seg-indicator.ring { border-radius: 50%; background: transparent; box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ring); }
+.swatches .seg-indicator.ring { z-index: 2; }
+.seg-indicator.thumb-ring { z-index: 2; border-radius: 14px; background: transparent; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--ring); }
+@media (max-width: 680px) { .seg-indicator.thumb-ring { border-radius: 12px; } }
+
+/* Dropdown menus drop open from the field and fold back on close */
+@supports (appearance: base-select) {
+  select::picker-icon { transition: rotate var(--d3) var(--ease-out), opacity var(--d2) var(--ease); }
+  option { transition: background-color var(--d1) var(--ease), color var(--d1) var(--ease); }
+  ::picker(select) {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: .98;
+    transition: opacity var(--d2) var(--ease), translate var(--d3) var(--ease-out), scale var(--d3) var(--ease-out),
+      overlay var(--d2) allow-discrete, display var(--d2) allow-discrete;
+  }
+  select:open::picker(select) { opacity: 1; translate: 0 0; scale: 1; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -8px; scale: .97; } }
+}
+
+/* Collapsible controls: height follows content, then the element leaves the layout */
+.reveal {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  transition:
+    height var(--d3) var(--ease), opacity var(--d2) var(--ease), padding var(--d3) var(--ease),
+    margin var(--d3) var(--ease), border-width var(--d3) var(--ease), display var(--d3) allow-discrete;
+}
+.reveal[hidden] { height: 0; opacity: 0; padding-block: 0; margin-block: 0; border-bottom-width: 0; }
+/* Only rows that toggle themselves grow in; rows inside a panel that is just being shown stay put. */
+@starting-style {
+  .motion-ready .reveal:not([hidden]):not(.is-arriving *) { height: 0; opacity: 0; padding-block: 0; margin-block: 0; border-bottom-width: 0; }
+}
+
+/* Dialogs rise in and sink out (native exit transitions where the browser supports them) */
+dialog {
+  opacity: 0;
+  translate: 0 8px;
+  scale: .985;
+  transition: opacity var(--d2) var(--ease-in), translate var(--d2) var(--ease-in), scale var(--d2) var(--ease-in),
+    overlay var(--d2) allow-discrete, display var(--d2) allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition-duration: var(--d3), var(--d4), var(--d4), var(--d4), var(--d4);
+  transition-timing-function: var(--ease), var(--ease-out), var(--ease-out), linear, linear;
+}
+@starting-style { dialog[open] { opacity: 0; translate: 0 18px; scale: .96; } }
+dialog::backdrop {
+  background-color: transparent;
+  transition: background-color var(--d3) var(--ease), overlay var(--d3) allow-discrete, display var(--d3) allow-discrete;
+}
+dialog[open]::backdrop { background-color: var(--scrim); }
+@starting-style { dialog[open]::backdrop { background-color: transparent; } }
+
+/* Toast */
+.toast { transition: opacity var(--d3) var(--ease), translate var(--d4) var(--ease-out), scale var(--d4) var(--ease-out), display var(--d3) allow-discrete; }
+.toast[hidden] { opacity: 0; translate: -50% 10px; scale: .96; transition-duration: var(--d2); transition-timing-function: var(--ease-in); }
+@starting-style { .toast:not([hidden]) { opacity: 0; translate: -50% 18px; scale: .94; } }
+
+/* Drop overlay */
+.drop-overlay { transition: opacity var(--d2) var(--ease), display var(--d2) allow-discrete; }
+.drop-overlay[hidden] { opacity: 0; }
+@starting-style { .drop-overlay:not([hidden]) { opacity: 0; } }
+.drop-overlay > div { transition: scale var(--d4) var(--ease-out), rotate var(--d4) var(--ease-out); }
+.drop-overlay[hidden] > div { scale: .96; }
+@starting-style { .drop-overlay:not([hidden]) > div { scale: .9; rotate: -1.5deg; } }
+.drop-overlay > div > span:first-child { animation: drop-bob 1.6s var(--ease) infinite alternate; }
+@keyframes drop-bob { to { translate: 0 -5px; } }
+
+/* Loupe pops from the finger */
+.loupe { transition: opacity var(--d2) var(--ease), scale var(--d3) var(--ease-out), display var(--d2) allow-discrete; }
+.loupe[hidden] { opacity: 0; scale: .7; transition-timing-function: var(--ease-in); }
+@starting-style { .loupe:not([hidden]) { opacity: 0; scale: .45; } }
+
+/* Stage overlays */
+.empty, .stage-meta, .stage-exif, .import-progress {
+  transition: opacity var(--d3) var(--ease), translate var(--d4) var(--ease-out), display var(--d3) allow-discrete;
+}
+.empty[hidden], .stage-meta[hidden], .stage-exif[hidden] { opacity: 0; }
+.import-progress[hidden] { opacity: 0; translate: 0 -8px; }
+@starting-style {
+  .motion-ready .empty:not([hidden]) { opacity: 0; translate: 0 12px; }
+  .motion-ready .stage-meta:not([hidden]), .motion-ready .stage-exif:not([hidden]) { opacity: 0; translate: 0 6px; }
+  .import-progress:not([hidden]) { opacity: 0; translate: 0 -10px; }
+}
+.paper { transition: opacity var(--d3) var(--ease), scale var(--d4) var(--ease-out); }
+@starting-style { .motion-ready .paper:not([hidden]) { opacity: 0; scale: .96; } }
+.paper.is-scrubbing { transition: none; }
+.paper-ghost { position: absolute; z-index: 1; display: block; pointer-events: none; transform-origin: 50% 50%; will-change: translate, scale, rotate, opacity; }
+.paper-ghost.lifted { box-shadow: var(--shadow); }
+
+/* Photo strip */
+.thumb { transition: box-shadow var(--d3) var(--ease), scale var(--d3) var(--ease-out); }
+.thumb img { transition: transform var(--d4) var(--ease-out), scale var(--d4) var(--ease-out), filter var(--d3) var(--ease); }
+.thumb:hover img { scale: 1.05; }
+.thumb:not([aria-current="true"]) img { filter: saturate(.85); }
+.remove-photo { scale: .8; transition: opacity var(--d2) var(--ease), scale var(--d3) var(--ease-out), background-color var(--d2) var(--ease); }
+.photo-item:hover .remove-photo, .photo-item:focus-within .remove-photo { scale: 1; }
+.flip-leaving { position: absolute; z-index: 1; margin: 0 !important; pointer-events: none; list-style: none; }
+
+#queueCount, #saveQueueZip {
+  transition: opacity var(--d2) var(--ease), translate var(--d2) var(--ease-out),
+    display var(--d2) allow-discrete;
+}
+#queueCount[hidden], #saveQueueZip[hidden] { opacity: 0; translate: 0 4px; }
+@starting-style {
+  #queueCount:not([hidden]), #saveQueueZip:not([hidden]) { opacity: 0; translate: 0 4px; }
+}
+
+/* Theme change cross-fades the whole page once instead of every colour separately */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+:root[data-theme-swap] *, :root[data-theme-swap] *::before, :root[data-theme-swap] *::after { transition: none !important; }
+
+@media (hover: none) { .remove-photo { scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

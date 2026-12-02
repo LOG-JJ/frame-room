@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="사진에 프레임과 촬영 정보를 더하고 브라우저에서 저장하는 사진 편집기">
+  <meta name="theme-color" content="#f5f5f1">
+  <title>Frame Room · 사진 프레임 편집기</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <button type="button" class="icon-btn filled" id="nefloBack" aria-label="NEFLO 뷰어로 돌아가기" data-icon="chevron-left" hidden></button>
+      <h1 aria-label="Frame Room">Frame Room<svg class="shutter-dot" viewBox="0 0 12 12" aria-hidden="true"><circle class="ring" cx="6" cy="6" r="4.8"/><circle class="core" cx="6" cy="6" r="2.5"/></svg></h1>
+      <p>사진 프레임 편집기</p>
+    </div>
+    <div class="header-actions">
+      <span class="local-status">브라우저에서 편집</span>
+      <button class="icon-btn filled theme" type="button" id="theme" aria-label="어두운 테마" title="테마 전환" data-icon="moon"></button>
+      <input id="files" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="editor" aria-label="사진 미리보기">
+      <div class="toolbar">
+        <div class="preview-title">
+          <button class="button compare" type="button" id="compare" aria-pressed="false" title="원본과 비교 (O)"><span data-icon="eye"></span><span id="compareLabel">미리보기</span></button>
+          <span class="filename" id="filename">사진 고르기</span>
+        </div>
+        <div class="preview-tools">
+          <div class="tool-group">
+            <button class="icon-btn" type="button" id="rotateLeft" aria-label="왼쪽으로 90도 회전" title="왼쪽으로 90도 회전" data-icon="left"></button>
+            <button class="icon-btn" type="button" id="rotateRight" aria-label="오른쪽으로 90도 회전" title="오른쪽으로 90도 회전" data-icon="right"></button>
+          </div>
+          <div class="tool-group zoom-group">
+            <button class="icon-btn fit" type="button" id="fit" aria-label="화면에 맞추기" title="화면에 맞추기 (0)" data-icon="fit"></button>
+            <input type="range" id="zoom" class="zoom-slider" min="50" max="300" step="5" value="100" aria-label="미리보기 배율" aria-valuetext="100%">
+            <output id="zoomValue" for="zoom">100%</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="stage-center" id="stageCenter">
+          <div class="paper" id="paper" hidden>
+            <span class="registration top-left"></span><span class="registration top-right"></span>
+            <span class="registration bottom-left"></span><span class="registration bottom-right"></span>
+            <canvas id="preview" role="img" aria-label="프레임을 적용한 사진"></canvas>
+          </div>
+        </div>
+        <div class="empty" id="empty">
+          <span data-icon="image"></span><h2 id="emptyTitle">예시 사진을 불러오는 중</h2>
+          <p id="emptyText">JPG, PNG, WebP, RAW 사진을 이곳으로 끌어다 놓을 수 있습니다.</p>
+          <button class="button primary" type="button" data-open-files>사진 추가</button>
+          <button class="text-button" type="button" id="loadExamples" hidden>예시 사진 다시 불러오기</button>
+        </div>
+        <div class="stage-meta" id="stageMeta" hidden></div>
+        <div class="stage-exif" id="stageExif" aria-label="촬영 정보" hidden></div>
+        <div class="neflo-import-preview" id="nefloImportPreview" hidden>
+          <img id="nefloImportImage" alt="">
+          <span role="status">RAW 불러오는 중</span>
+        </div>
+        <div class="import-progress" id="importProgress" role="status" hidden><span id="importLabel"></span><progress id="importBar"></progress></div>
+      </div>
+
+      <section class="film" aria-label="사진 목록">
+        <div class="film-head">
+          <div><h2>사진 목록</h2><span id="filmCount" class="count">0</span></div>
+          <div class="film-actions">
+            <button class="icon-btn" type="button" id="previous" aria-label="이전 사진" title="이전 사진 (←)" data-icon="chevron-left"></button>
+            <button class="icon-btn" type="button" id="next" aria-label="다음 사진" title="다음 사진 (→)" data-icon="chevron-right"></button>
+            <button class="icon-btn remove-all" type="button" id="clear" aria-label="사진 목록 비우기" title="사진 목록 비우기" data-icon="trash"></button>
+          </div>
+        </div>
+        <div class="film-track" id="filmTrack"><ul id="photos" class="photos"></ul><button class="add-tile" type="button" data-open-files><span data-icon="plus"></span>사진 추가</button></div>
+      </section>
+    </section>
+
+    <aside class="inspector" aria-label="편집 설정">
+      <div class="tabs" role="tablist" aria-label="편집 설정">
+        <button id="frameTab" type="button" role="tab" aria-controls="framePanel" aria-selected="true">프레임</button>
+        <button id="exportTab" type="button" role="tab" aria-controls="exportPanel" aria-selected="false" tabindex="-1">내보내기</button>
+      </div>
+      <div class="panel-body" id="framePanel" role="tabpanel" aria-labelledby="frameTab">
+        <fieldset class="group"><legend>프레임 모드</legend>
+          <div class="modes">
+            <label class="mode"><input name="mode" type="radio" value="exif" checked><span class="mode-diagram exif"></span><span><strong>EXIF</strong><small>촬영 정보를 더한 인화 프레임</small></span></label>
+            <label class="mode"><input name="mode" type="radio" value="matte"><span class="mode-diagram matte"></span><span><strong>여백</strong><small>비율에 맞춰 여백 추가</small></span></label>
+            <label class="mode"><input name="mode" type="radio" value="cinema"><span class="mode-diagram cinema"></span><span><strong>시네마</strong><small>사진을 크롭하고 레터박스 추가</small></span></label>
+          </div>
+        </fieldset>
+
+        <div class="group reveal" id="canvasControls" hidden>
+          <h2>캔버스 비율</h2>
+          <div class="control-row">
+            <select id="canvasRatio" aria-label="캔버스 비율"><option value="original">원본</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="custom">직접 입력</option></select>
+            <button id="flipRatio" class="icon-btn bordered" type="button" aria-label="가로 세로 비율 뒤집기" title="가로 세로 비율 뒤집기" data-icon="swap"></button>
+          </div>
+          <div class="reveal" id="customRatio" hidden>
+            <div class="control-row ratio-inputs">
+              <input id="ratioWidth" type="number" aria-label="가로 비율" min="0.1" max="50" step="0.01" value="4"><button type="button" class="button bordered compact-button" id="dialRatioWidth" aria-label="가로 비율 다이얼">↔</button><span>:</span><input id="ratioHeight" type="number" aria-label="세로 비율" min="0.1" max="50" step="0.01" value="5"><button type="button" class="button bordered compact-button" id="dialRatioHeight" aria-label="세로 비율 다이얼">↔</button>
+            </div>
+            <label class="check"><input type="checkbox" id="ratioDecimals">두 자리 소수로 표시</label>
+            <div class="ratio-presets" id="ratioPresets" aria-label="내 비율"></div>
+            <button type="button" id="saveRatio" class="button bordered compact-button">+ 현재 비율 저장</button>
+          </div>
+        </div>
+
+        <div class="group reveal" id="cinemaControls" hidden>
+          <label class="field-title" for="cinemaRatio">시네마 비율</label>
+          <select id="cinemaRatio"><option value="1.85">1.85:1 · Flat</option><option value="2">2.00:1 · Univisium</option><option value="2.39">2.39:1 · Scope</option><option value="2.76">2.76:1 · Ultra Panavision</option></select>
+          <div class="cinema-scrub" id="cinemaScrub"><canvas id="cropCanvas" role="img" aria-label="크롭 위치 미리보기"></canvas></div>
+          <div class="range-field"><label for="crop">크롭 위치 <output id="cropValue">50%</output></label><input type="range" id="crop" min="0" max="100" value="50"></div>
+          <div class="crop-presets" role="group" aria-label="크롭 위치 프리셋"><button type="button" class="button bordered compact-button" data-crop="0">위</button><button type="button" class="button bordered compact-button" data-crop="50">중앙</button><button type="button" class="button bordered compact-button" data-crop="100">아래</button></div>
+        </div>
+
+        <fieldset class="group colors"><legend>프레임 색상</legend>
+          <div class="swatches" id="swatches"></div>
+          <button type="button" id="frameColors" class="edit-caption"><span data-icon="edit"></span>색상환 및 내 색상<span data-icon="chevron-right"></span></button>
+        </fieldset>
+
+        <div class="group reveal" id="borderControls">
+          <div class="range-field"><label for="width">테두리 너비 <output id="widthValue">5%</output></label><input type="range" id="width" min="0" max="12.5" step="0.25" value="5"></div>
+          <div class="control-row frame-type reveal" id="frameTypeRow">
+            <select id="frameType" aria-label="EXIF 프레임 위치"><option value="all">전체 테두리</option><option value="bottom">하단만</option><option value="none">사진 위 캡션</option></select>
+            <label class="check small"><input id="detail" type="checkbox">세부 조절</label>
+          </div>
+          <div class="side-controls reveal" id="sideControls" hidden>
+            <label>위<input id="edgeTop" type="number" min="0" max="12.5" step="0.25">%</label>
+            <label>아래<input id="edgeBottom" type="number" min="0" max="25" step="0.25">%</label>
+            <label>왼쪽<input id="edgeLeft" type="number" min="0" max="12.5" step="0.25">%</label>
+            <label>오른쪽<input id="edgeRight" type="number" min="0" max="12.5" step="0.25">%</label>
+          </div>
+        </div>
+
+        <div class="group caption-group">
+          <label class="switch"><strong>캡션</strong><input id="captionEnabled" type="checkbox" role="switch" checked></label>
+          <p class="hint" id="captionHint">파일명과 촬영 정보를 프레임에 표시합니다.</p>
+          <button class="edit-caption" id="editCaption" type="button" aria-haspopup="dialog"><span data-icon="edit"></span>캡션 스튜디오<span data-icon="chevron-right"></span></button>
+        </div>
+      </div>
+
+      <div class="panel-body" id="exportPanel" role="tabpanel" aria-labelledby="exportTab" hidden>
+        <fieldset class="group"><legend>파일 형식</legend>
+          <div class="segments">
+            <label><input type="radio" name="format" value="jpeg" checked>JPEG</label>
+            <label><input type="radio" name="format" value="webp">WebP</label>
+            <label><input type="radio" name="format" value="png">PNG</label>
+          </div>
+          <label class="check"><input type="checkbox" id="lossless">무손실 (PNG)</label>
+          <div class="range-field reveal" id="qualityRow"><label for="quality">압축 품질 <output id="qualityValue">92%</output></label><input type="range" id="quality" min="1" max="100" value="92"></div>
+        </fieldset>
+        <div class="group">
+          <label for="sizeMode" class="field-title">출력 크기</label>
+          <select id="sizeMode"><option value="original">캔버스 원본 크기</option><option value="long">긴 변 기준</option><option value="short">짧은 변 기준</option><option value="percent">배율</option></select>
+          <label class="number-field reveal" id="resizeRow" hidden><input type="number" id="sizeValue" aria-label="목표 크기" min="1" max="16384"><span id="sizeUnit">px</span></label>
+          <div class="size-presets reveal" id="sizePresets" aria-label="크기 프리셋" hidden></div>
+          <label class="check reveal" id="noUpscaleRow" hidden><input type="checkbox" id="noUpscale" checked>원본보다 확대하지 않기</label>
+        </div>
+        <div class="group">
+          <h2>저장 옵션</h2>
+          <label class="check"><input type="checkbox" id="includeExif">원본 EXIF 포함</label>
+          <p class="hint">원본에 위치 정보가 있으면 함께 저장됩니다.</p>
+          <label class="check"><input type="checkbox" id="includeIcc" checked>ICC 색상 프로파일 포함</label>
+          <label class="check" id="alphaRow"><input type="checkbox" id="alpha">투명 프레임 및 알파 유지</label>
+          <p class="hint reveal" id="alphaNote" hidden>투명도를 저장하려면 WebP 또는 PNG를 선택하세요.</p>
+        </div>
+        <div class="group export-feedback reveal" id="exportFeedback" hidden>
+          <label for="progress" id="progressLabel">파일 준비 중</label><progress id="progress" max="1"></progress>
+        </div>
+      </div>
+
+      <footer class="inspector-footer">
+        <div class="output"><div><strong>저장 크기</strong><span id="outputDimensions">—</span></div><div class="output-label"><span class="output-format" id="outputFormat">JPEG</span><span id="estimatedSize"></span></div></div>
+        <p class="hint reveal" id="outputLimit" hidden>브라우저에서 처리 가능한 크기로 줄여 저장합니다.</p>
+        <button type="button" class="button primary save" id="save" disabled><span data-icon="download"></span>사진 저장</button>
+        <button type="button" class="button save-all" id="saveAll" disabled><span data-icon="layers"></span>전체 저장 <span id="batchCount">ZIP</span></button>
+        <button type="button" class="button save-all queue-button" id="openExportQueue" aria-haspopup="dialog"><span data-icon="download"></span>내보내기 큐 <span id="queueCount" hidden></span></button>
+      </footer>
+    </aside>
+  </main>
+
+  <dialog id="captionDialog" class="studio-dialog" aria-labelledby="captionTitle">
+    <div class="dialog-head"><h2 id="captionTitle">캡션 스튜디오</h2><button type="button" class="icon-btn" id="closeCaption" aria-label="캡션 스튜디오 닫기" data-icon="close"></button></div>
+    <div class="studio-main">
+      <aside class="studio-preview-side">
+        <div class="studio-preview" id="studioPreview"><canvas id="studioCanvas" role="img" aria-label="캡션 미리보기"></canvas><p class="hint" id="studioEmpty" hidden>미리 볼 사진을 추가하세요.</p></div>
+        <button type="button" class="button bordered compact-button" id="zoomCaption" aria-pressed="false">캡션 영역 확대</button>
+        <h3>캡션 프리셋</h3>
+        <div id="studioPresets" class="studio-presets"></div>
+      </aside>
+      <div class="studio-editor">
+        <div class="tabs studio-tabs" role="tablist" aria-label="캡션 편집 항목">
+          <button type="button" role="tab" id="studioBuild" aria-controls="studioLines" aria-selected="true">구성</button>
+          <button type="button" role="tab" id="studioMarkTab" aria-controls="studioMark" aria-selected="false" tabindex="-1">로고</button>
+          <button type="button" role="tab" id="studioFontTab" aria-controls="studioFont" aria-selected="false" tabindex="-1">글꼴</button>
+          <button type="button" role="tab" id="studioFormatTab" aria-controls="studioFormat" aria-selected="false" tabindex="-1">표기 · 위치</button>
+          <button type="button" role="tab" id="studioExifTab" aria-controls="studioExif" aria-selected="false" tabindex="-1">EXIF</button>
+        </div>
+        <div class="studio-scroll">
+          <section role="tabpanel" id="studioLines" aria-labelledby="studioBuild">
+            <div id="lineList"></div>
+            <button type="button" id="addCaptionLine" class="button bordered studio-add">+ 줄 추가</button>
+          </section>
+          <section role="tabpanel" id="studioMark" aria-labelledby="studioMarkTab" hidden></section>
+          <section role="tabpanel" id="studioFont" aria-labelledby="studioFontTab" hidden></section>
+          <section role="tabpanel" id="studioFormat" aria-labelledby="studioFormatTab" hidden></section>
+          <section role="tabpanel" id="studioExif" aria-labelledby="studioExifTab" hidden>
+            <div class="studio-exif-tools">
+              <label>EXIF 태그 검색<input type="search" id="studioExifSearch" placeholder="예: Focal, 렌즈, GPS"></label>
+              <label>추가할 줄<select id="studioExifLine"></select></label>
+            </div>
+            <ul class="studio-exif-list" id="studioExifList"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot studio-foot"><button type="button" class="button bordered" id="resetCaption">초기화</button><button type="button" class="button primary" id="doneCaption">완료</button></div>
+  </dialog>
+
+  <dialog id="fontSearchDialog" aria-labelledby="fontSearchTitle">
+    <div class="dialog-head"><h2 id="fontSearchTitle">Google Fonts</h2><button type="button" class="icon-btn" id="closeFontSearch" aria-label="글꼴 검색 닫기" data-icon="close"></button></div>
+    <div class="dialog-body font-search">
+      <input type="search" id="fontQuery" aria-label="Google Fonts 검색" placeholder="예: Noto Serif KR, 나눔" autocomplete="off">
+      <select id="fontCategory" aria-label="글꼴 분류"><option value="">전체</option><option value="korean">한글</option><option value="sans-serif">산세리프</option><option value="serif">세리프</option><option value="display">디스플레이</option><option value="handwriting">손글씨</option><option value="monospace">고정폭</option></select>
+      <p id="fontSearchStatus" class="hint" role="status"></p>
+      <ul id="fontResults" class="font-results"></ul>
+      <button type="button" class="button bordered" id="moreFonts" hidden>더 보기</button>
+    </div>
+  </dialog>
+
+  <dialog id="colorDialog" aria-labelledby="colorTitle">
+    <div class="dialog-head"><h2 id="colorTitle">색상 선택</h2><button type="button" class="icon-btn" id="closeColor" aria-label="색상 선택 닫기" data-icon="close"></button></div>
+    <div class="dialog-body color-body">
+      <div class="color-area">
+        <div id="hueWheel" class="hue-wheel" tabindex="0" role="slider" aria-label="색상 각도" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><span id="hueIndicator"></span><output id="hueReadout">0°</output></div>
+        <div id="colorPlane" class="color-plane" role="slider" tabindex="0" aria-label="채도와 명도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="colorIndicator"></i></div>
+      </div>
+      <div class="color-numbers"><label>HEX<input type="text" maxlength="7" id="pickerHex" spellcheck="false"></label><label>H<input type="number" min="0" max="359" id="pickerHue"></label><label>S<input type="number" min="0" max="100" id="pickerSaturation"></label><label>L<input type="number" min="0" max="100" id="pickerLightness"></label></div>
+      <div class="color-presets"><h3 id="colorPaletteLabel">저장한 색상</h3><div id="colorPresets"></div></div>
+    </div>
+    <div class="dialog-foot color-foot"><button type="button" class="button bordered" id="randomColor">무작위</button><button type="button" class="button" id="resetColor">초기화</button><button type="button" class="button primary" id="doneColor">완료</button></div>
+  </dialog>
+  <dialog id="exportQueueDialog" class="queue-dialog" aria-labelledby="exportQueueTitle">
+    <div class="dialog-head"><h2 id="exportQueueTitle">내보내기 큐</h2><button type="button" class="icon-btn" id="closeExportQueue" aria-label="큐 닫기" data-icon="close"></button></div>
+    <div class="dialog-body queue-body">
+      <div class="queue-summary"><p id="queueSummary" role="status"></p><button type="button" class="button bordered" id="saveQueueZip" hidden>준비된 파일 ZIP 저장</button></div>
+      <ul id="queueJobs" class="queue-jobs"></ul>
+    </div>
+    <div class="dialog-foot"><button type="button" class="button bordered" id="clearQueueHistory">완료된 기록 비우기</button></div>
+  </dialog>
+  <dialog id="presetMenuDialog" class="preset-menu" aria-labelledby="presetMenuTitle">
+    <div class="dialog-head"><h2 id="presetMenuTitle">프리셋 관리</h2><button type="button" class="icon-btn" id="closePresetMenu" aria-label="메뉴 닫기" data-icon="close"></button></div>
+    <div class="dialog-body" id="presetMenuActions"></div>
+  </dialog>
+  <dialog id="adjustNumberDialog" aria-labelledby="adjustNumberTitle">
+    <div class="dialog-head"><h2 id="adjustNumberTitle">값 조절</h2><button type="button" class="icon-btn" id="closeAdjustNumber" aria-label="값 조절 닫기" data-icon="close"></button></div>
+    <div class="dialog-body">
+      <output class="adjust-readout" id="adjustNumberValue"></output>
+      <div class="adjust-controls" id="adjustNumberControls"></div>
+    </div>
+    <div class="dialog-foot"><button type="button" class="button primary" id="doneAdjustNumber">완료</button></div>
+  </dialog>
+
+  <div class="drop-overlay" id="drop" hidden><div><span data-icon="image"></span><strong>사진을 여기에 놓으세요</strong><span>JPG · PNG · WebP · RAW</span></div></div>
+  <div class="loupe" id="loupe" aria-hidden="true" hidden><canvas id="loupeCanvas"></canvas><span id="loupeReadout"></span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="./src/editor.js"></script>
+</body>
+</html>
