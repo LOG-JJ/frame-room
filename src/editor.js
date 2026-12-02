@@ -49,6 +49,7 @@ const defaults = {
   mode: 'exif', theme: 'light',
   frame: {
     colors: { exif: '#ffffff', matte: '#ffffff', cinema: '#282c28' },
+    matteCaptionOverlay: false,
     width: 5, matteWidth: 0, type: 'all', detail: false, customEdges: false, top: 5, bottom: 10, left: 5, right: 5, cinemaRatio: 2.39, crop: 50,
   },
   ratios: {
@@ -214,7 +215,7 @@ function syncControls() {
     const parts = ratio.preset === 'custom' ? [] : ratio.preset.split(':');
     const ratioLabel = element('canvasRatio').querySelector('option[value="' + ratio.preset + '"]');
     for (const option of element('canvasRatio').options) {
-      if (option.value.includes(':')) option.textContent = option.value;
+      if (option.value.includes(':')) option.textContent = option.value === '4:5' ? '4:5 · 인스타' : option.value;
     }
     if (ratio.flipped && parts.length === 2) ratioLabel.textContent = parts.reverse().join(':');
     element('canvasRatio').value = ratio.preset;
@@ -243,6 +244,8 @@ function syncControls() {
   element('sideControls').hidden = !isExif || !frame.detail || frame.type !== 'all';
   for (const edge of ['Top', 'Bottom', 'Left', 'Right']) element('edge' + edge).value = frame[edge.toLowerCase()];
   element('captionEnabled').checked = captions.enabled[mode];
+  element('matteCaptionControls').hidden = mode !== 'matte' || !captions.enabled.matte;
+  element('matteCaptionPlacement').value = frame.matteCaptionOverlay ? 'overlay' : 'margin';
   const captionFont = captionFonts[captions.font]?.[0] ?? captions.fonts.find(font => font.id === captions.font)?.name ?? 'Barlow';
   element('captionHint').textContent = captions.enabled[mode]
     ? (captionPresets[captions.preset]?.label ?? '직접 구성') + ' · ' + captions.lines.length + '줄 · ' + captionFont
@@ -948,6 +951,7 @@ function setupControls() {
     bindNumber('edge' + edge, value => { frame[edge.toLowerCase()] = value; frame.customEdges = true; });
   }
   bindValue('captionEnabled', (_, checked) => { settings.captions.enabled[settings.mode] = checked; });
+  bindValue('matteCaptionPlacement', value => { frame.matteCaptionOverlay = value === 'overlay'; });
   bindNumber('quality', value => { output.quality = value; }, 'input');
   element('lossless').addEventListener('change', event => changeFormat(event.target.checked ? 'png' : output.lastLossy));
   bindValue('sizeMode', value => { output.sizeMode = value; });

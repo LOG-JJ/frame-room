@@ -5,6 +5,7 @@ import {
   addLocalCaptionFont, brandImageUrl, captionBrands, captionLogo, forgetCaptionFont, googleCatalog, googleCssUrl,
   loadCaptionFont, removeCaptionAsset, storeCaptionAsset, validateLogo,
 } from './caption-assets.js';
+import { captionBand } from './caption-render.js';
 import { openColorPicker } from './color-picker.js';
 import { openNumberAdjuster } from './editor-controls.js';
 import { geometry, renderCanvas } from './render.js';
@@ -134,10 +135,12 @@ export function setupCaptionStudio({ getSettings, getPhoto, onChange, notify }) 
       if (!photo) return;
       const settings = getSettings();
       const layout = geometry(photo, settings);
-      const top = settings.captions.place === 'top';
-      const band = layout.captionOverlay || (top ? layout.clip.y : layout.h - layout.clip.y - layout.clip.h);
-      const cropHeight = captionZoom ? Math.min(layout.h, Math.max(layout.h * .28, band * 1.9)) : layout.h;
-      const view = { x: 0, y: top ? 0 : layout.h - cropHeight, w: layout.w, h: cropHeight };
+      const band = captionBand(layout, settings.captions);
+      const cropHeight = captionZoom ? Math.min(layout.h, Math.max(layout.h * .28, (band?.height ?? 0) * 1.9)) : layout.h;
+      const maxY = layout.h - cropHeight;
+      const edgeY = settings.captions.place === 'top' ? 0 : maxY;
+      const y = band?.overlay ? Math.max(0, Math.min(maxY, band.center - cropHeight / 2)) : edgeY;
+      const view = { x: 0, y, w: layout.w, h: cropHeight };
       const width = Math.max(80, element('studioPreview').clientWidth - 28);
       const factor = Math.min(width / view.w, 280 / view.h);
       const w = Math.max(1, Math.floor(view.w * factor));

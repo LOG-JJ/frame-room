@@ -95,7 +95,7 @@
         <div class="group reveal" id="canvasControls" hidden>
           <h2>캔버스 비율</h2>
           <div class="control-row">
-            <select id="canvasRatio" aria-label="캔버스 비율"><option value="original">원본</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="custom">직접 입력</option></select>
+            <select id="canvasRatio" aria-label="캔버스 비율"><option value="original">원본</option><option value="1:1">1:1</option><option value="4:5">4:5 · 인스타</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="custom">직접 입력</option></select>
             <button id="flipRatio" class="icon-btn bordered" type="button" aria-label="가로 세로 비율 뒤집기" title="가로 세로 비율 뒤집기" data-icon="swap"></button>
           </div>
           <div class="reveal" id="customRatio" hidden>
@@ -138,6 +138,10 @@
         <div class="group caption-group">
           <label class="switch"><strong>캡션</strong><input id="captionEnabled" type="checkbox" role="switch" checked></label>
           <p class="hint" id="captionHint">파일명과 촬영 정보를 프레임에 표시합니다.</p>
+          <div class="reveal" id="matteCaptionControls" hidden>
+            <label class="field-title" for="matteCaptionPlacement">캡션 위치</label>
+            <select id="matteCaptionPlacement"><option value="margin">여백에 캡션</option><option value="overlay">사진 위 캡션</option></select>
+          </div>
           <button class="edit-caption" id="editCaption" type="button" aria-haspopup="dialog"><span data-icon="edit"></span>캡션 스튜디오<span data-icon="chevron-right"></span></button>
         </div>
       </div>

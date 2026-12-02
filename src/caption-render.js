@@ -45,17 +45,20 @@ function tonedLogo(image, tone, color) {
   return canvas;
 }
 
-function captionBand(layout, caption) {
+export function captionBand(layout, caption) {
   const { w, h, clip, captionOverlay } = layout;
   const top = caption.place === 'top';
-  const baseHeight = captionOverlay ? captionOverlay : top ? clip.y : h - clip.y - clip.h;
-  if (baseHeight < 8 || baseHeight < h * .025) return null;
-  const padding = clip.w >= w - 1 ? w * .05 : 0;
+  const overlay = Boolean(captionOverlay);
+  const baseHeight = captionOverlay || (top ? clip.y : h - clip.y - clip.h);
+  if (baseHeight < 8 || baseHeight < (overlay ? clip.h : h) * .025) return null;
+
+  const padding = overlay ? clip.w * .05 : (clip.w >= w - 1 ? w * .05 : 0);
   const inset = (clip.w - 2 * padding) * caption.inset / 100;
+  const bandTop = overlay ? clip.y + (top ? 0 : clip.h - baseHeight) : (top ? 0 : h - baseHeight);
   return {
     left: clip.x + padding + inset, right: clip.x + clip.w - padding - inset,
-    center: (top ? 0 : h - baseHeight) + baseHeight * (.5 + caption.vertical / 100),
-    height: baseHeight, overlay: Boolean(captionOverlay),
+    center: bandTop + baseHeight * (.5 + caption.vertical / 100),
+    height: baseHeight, overlay,
   };
 }
 

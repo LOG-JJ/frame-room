@@ -54,7 +54,9 @@ export function geometry(photo, settings, original = false) {
       if (width / height > ratio) height = Math.round(width / ratio);
       else width = Math.round(height * ratio);
     }
-    return layout(width, height, Math.round((width - w) / 2), Math.round((height - h) / 2));
+    const matte = layout(width, height, Math.round((width - w) / 2), Math.round((height - h) / 2));
+    if (frame.matteCaptionOverlay) matte.captionOverlay = Math.min(h, Math.max(1, Math.round(base * 10)));
+    return matte;
   }
 
   const cropHeight = Math.max(1, Math.min(h, Math.round(w / frame.cinemaRatio)));
