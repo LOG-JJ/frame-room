@@ -587,7 +587,7 @@ async function loadSamples() {
   const load = ++state.sampleLoad;
   element('emptyTitle').textContent = '예시 사진을 불러오는 중';
   element('loadExamples').hidden = true;
-  const results = await Promise.allSettled(['coastline', 'quiet-ridge', 'golden-wall'].map(async name => {
+  const results = await Promise.allSettled(['coastline'].map(async name => {
     const filename = name + '.jpg';
     const response = await fetch(import.meta.env.BASE_URL + 'samples/' + filename);
     if (!response.ok) throw new Error('Sample unavailable');
@@ -1163,5 +1163,9 @@ if (nefloHost) {
   loadNefloPhoto();
 } else {
   loadSamples();
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'service-worker.js', { updateViaCache: 'none' })
+      .catch(error => console.warn('오프라인 사용을 준비하지 못했습니다.', error));
+  }
 }
 markMotionReady();
